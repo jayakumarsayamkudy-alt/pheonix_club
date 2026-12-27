@@ -288,15 +288,18 @@ function attend(){const on=new Set([...$('att').querySelectorAll('input:checked'
 $('cmBtn').onclick=()=>{const f=$('cf');f.hidden=!f.hidden;f.dt.value=today();attend()};
 meets();notices();events();members();accounts();go('home');
  const DOC = db.collection('club').doc('phoenix');
+let _lastLocalSave = 0;
 
 const fbSave = () => {
   try {
+    _lastLocalSave = Date.now();
     const payload = {
       M: typeof M !== 'undefined' ? M : [],
       T: typeof T !== 'undefined' ? T : [],
-      updated: Date.now()
+      updated: _lastLocalSave
     };
-    DOC.set({ data: JSON.stringify(payload) });
+    DOC.set({ data: JSON.stringify(payload) })
+       .catch(err => alert("Firebase സേവ് ആയില്ല! കാരണം: " + err.message));
   } catch (e) {
     console.error("Save error:", e);
   }
@@ -306,6 +309,7 @@ DOC.onSnapshot((doc) => {
   if (doc.exists && doc.data().data) {
     try {
       const liveData = JSON.parse(doc.data().data);
+      if (liveData.updated && liveData.updated <= _lastLocalSave) return;
       if (liveData.M && typeof M !== 'undefined') {
         M.splice(0, M.length, ...liveData.M);
       }
@@ -318,16 +322,15 @@ DOC.onSnapshot((doc) => {
     } catch (e) {
       console.error("Load error:", e);
     }
-  } else {
-    fbSave();
   }
-});
+}, err => alert("Firebase കണക്ട് ആയില്ല! കാരണം: " + err.message));
 
 const _origSave = save;
 window.save = function(k, v) {
   try { _origSave(k, v); } catch(e) {}
   if (typeof fbSave === 'function') fbSave();
 };
+
 
 
 </script>
