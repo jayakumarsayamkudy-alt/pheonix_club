@@ -20,7 +20,24 @@ ul:empty::after{content:'ഇതുവരെ ഒന്നും ചേർത്�
 <style>
 body.locked :is(#mBtn,#mf,#pf,#addBtn,#af,#evBtn,#ef,#ntBtn,#nf,#cmBtn,#cf,[data-del],#bkLoad),body.locked label:has(#rate),body.locked label:has(#start),body.locked label:has(#bkFile){display:none!important}
 body.locked #mlist label{pointer-events:none}
-</style><style>.card:has(#lkGo),.card:has(#bkMsg){display:none!important}#mlist a{display:none!important}</style></head>
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDDGv9yDBwMlcucwVwnMHvofnuro03LigY",
+    authDomain: "phoenix-80671.firebaseapp.com",
+    projectId: "phoenix-80671",
+    storageBucket: "phoenix-80671.firebasestorage.app",
+    messagingSenderId: "602863483590",
+    appId: "1:602863483590:web:2c720291a475652e2835c7",
+    measurementId: "G-XHK2V63FKN"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+</script>
+</head>
+
 <body>
 <main class="max-w-md mx-auto p-4 pb-28">
 
