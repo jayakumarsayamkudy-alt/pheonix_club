@@ -331,6 +331,10 @@ window.save = function(k, v) {
   if (typeof fbSave === 'function') fbSave();
 };
 
+document.addEventListener('submit', () => setTimeout(() => { if (typeof fbSave === 'function') fbSave(); }, 300));
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button')) setTimeout(() => { if (typeof fbSave === 'function') fbSave(); }, 300);
+});
 
 
 </script>
