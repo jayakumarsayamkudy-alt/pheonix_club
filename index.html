@@ -270,6 +270,32 @@ $('nav').addEventListener('click',()=>{fee();attend()});
 function attend(){const on=new Set([...$('att').querySelectorAll('input:checked')].map(c=>c.value));$('att').innerHTML=M.map(m=>`<label class="flex gap-2 items-center py-1"><input type="checkbox" class="w-5 h-5" value="${esc(m.n)}" ${on.has(m.n)?'checked':''}>${esc(m.n)}</label>`).join('')||'<p class="mut">അംഗങ്ങളെ ചേർത്തിട്ടില്ല. ആദ്യം "അംഗങ്ങൾ" ഭാഗത്ത് ചേർക്കൂ.</p>'}
 $('cmBtn').onclick=()=>{const f=$('cf');f.hidden=!f.hidden;f.dt.value=today();attend()};
 meets();notices();events();members();accounts();go('home');
+ const DOC = db.collection('club').doc('phoenix');
+
+// മാറ്റങ്ങൾ വരുത്തുമ്പോൾ ഓട്ടോമാറ്റിക്കായി Firebase-ൽ സേവ് ആകാൻ
+const save = () => {
+  try {
+    DOC.set({ data: JSON.stringify(S), updated: Date.now() });
+  } catch (e) {
+    console.error("Save error:", e);
+  }
+};
+
+// പേജ് തുറക്കുമ്പോൾ Firebase-ൽ നിന്ന് ഏറ്റവും പുതിയ ഡാറ്റ ലോഡ് ചെയ്യാൻ
+DOC.onSnapshot((doc) => {
+  if (doc.exists && doc.data().data) {
+    try {
+      const liveData = JSON.parse(doc.data().data);
+      Object.assign(S, liveData);
+      if (typeof render === 'function') render();
+    } catch (e) {
+      console.error("Load error:", e);
+    }
+  } else {
+    save();
+  }
+});
+
 </script>
 <script>
 (()=>{const g=id=>document.getElementById(id),say=t=>g('bkMsg').textContent=t;let pending=null;
