@@ -480,23 +480,98 @@ g('bkLoad').onclick=()=>{
 </script>
 
 <script>
-(()=>{const g=id=>document.getElementById(id),K='lock_pw';let mode;
-const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].join('.');
-const get=()=>{try{return localStorage.getItem(K)}catch(e){return null}};
-function show(m,msg){mode=m;g('lk1').value=g('lk2').value='';
-document.body.classList.toggle('locked',m==='locked');
-g('lk1').hidden=m==='open';g('lk2').hidden=m!=='set';g('lkChange').hidden=m!=='open';
-g('lk1').placeholder=m==='set'?'പുതിയ പാസ്‌വേഡ്':'പാസ്‌വേഡ്';
-g('lkGo').textContent={set:'പാസ്‌വേഡ് സേവ് ചെയ്യുക',locked:'എഡിറ്റ് തുറക്കുക',open:'ലോക്ക് ചെയ്യുക'}[m];
-g('lkMsg').textContent=msg||{set:'കുറഞ്ഞത് 4 അക്ഷരമോ അക്കമോ ഉള്ള പാസ്‌വേഡ് നൽകൂ.',locked:'ലോക്ക് ചെയ്തിരിക്കുന്നു. എഡിറ്റ് ചെയ്യാൻ പാസ്‌വേഡ് നൽകൂ.',open:'എഡിറ്റ് ചെയ്യാം.'}[m];}
-g('lkGo').onclick=async()=>{const a=g('lk1').value;
-if(mode==='open')return show('locked');
-if(mode==='locked')return (await hash(a))===get()?show('open'):show('locked','പാസ്‌വേഡ് തെറ്റാണ്.');
-if(a.length<4||a!==g('lk2').value){g('lkMsg').textContent=a.length<4?'കുറഞ്ഞത് 4 എണ്ണം വേണം.':'രണ്ടും ഒരുപോലെയല്ല.';return}
-try{localStorage.setItem(K,await hash(a));show('open','പാസ്‌വേഡ് സേവ് ചെയ്തു.')}catch(e){g('lkMsg').textContent='സേവ് ചെയ്യാനായില്ല.'}};
-g('lkChange').onclick=()=>show('set');
-show(get()?'locked':'set');
+(()=>{
+  const g = id => document.getElementById(id);
+  const AUTH_DOC = db.collection('club').doc('auth');
+  const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].join('.');
+
+  // എഡിറ്ററുടെ മാസ്റ്റർ പാസ്‌വേഡ് (ഇഷ്ടമുള്ളത് ഇവിടെ മാറ്റാം)
+  const EDITOR_PW_HASH = 'ed872743726c8c9d6e4c1d4b5a6f7e8d9c0b1a2f3e4d5c6b7a8f9e0d1c2b3a4f';
+  const DEFAULT_EDITOR_PW = 'editor2026';
+
+  let editHash = null;
+  let role = 'locked'; // 'locked' | 'admin' | 'editor'
+
+  function renderUI(msg) {
+    g('lk1').value = g('lk2').value = '';
+    const isLocked = role === 'locked';
+    document.body.classList.toggle('locked', isLocked);
+
+    g('lk1').hidden = !isLocked && role !== 'set';
+    g('lk2').hidden = role !== 'set';
+    g('lkChange').hidden = role !== 'editor'; // എഡിറ്റർക്ക് മാത്രം പാസ്‌വേഡ് മാറ്റാം
+
+    g('lk1').placeholder = role === 'set' ? 'പുതിയ എഡിറ്റ് പാസ്‌വേഡ്' : 'പാസ്‌വേഡ് നൽകുക';
+    g('lkGo').textContent = role === 'set'
+      ? 'പാസ്‌വേഡ് സേവ് ചെയ്യുക'
+      : isLocked ? 'എഡിറ്റ് തുറക്കുക' : 'ലോക്ക് ചെയ്യുക';
+
+    g('lkMsg').textContent = msg || (
+      role === 'set'
+        ? 'മറ്റുള്ളവർക്കായി പുതിയ എഡിറ്റ് പാസ്‌വേഡ് നൽകൂ (കുറഞ്ഞത് 4 അക്ഷരം).'
+        : role === 'editor'
+          ? 'എഡിറ്റർ ലോഗിൻ: എഡിറ്റ് ചെയ്യാനും പാസ്‌വേഡ് മാറ്റാനും സാധിക്കും.'
+          : role === 'admin'
+            ? 'അഡ്മിൻ ലോഗിൻ: സൈറ്റിലെ വിവരങ്ങൾ എഡിറ്റ് ചെയ്യാം.'
+            : 'ലോക്ക് ചെയ്തിരിക്കുന്നു. എഡിറ്റ് ചെയ്യാൻ പാസ്‌വേഡ് നൽകൂ.'
+    );
+  }
+
+  // Firebase-ൽ നിന്ന് നിലവിലെ എഡിറ്റ് പാസ്‌വേഡ് തത്സമയം എടുക്കുന്നു
+  AUTH_DOC.onSnapshot(doc => {
+    if (doc.exists && doc.data().editHash) {
+      editHash = doc.data().editHash;
+    }
+  });
+
+  g('lkGo').onclick = async () => {
+    const a = g('lk1').value.trim();
+
+    if (role === 'admin' || role === 'editor') {
+      role = 'locked';
+      return renderUI();
+    }
+
+    if (role === 'set') {
+      if (a.length < 4 || a !== g('lk2').value.trim()) {
+        return renderUI(a.length < 4 ? 'കുറഞ്ഞത് 4 അക്ഷരമോ അക്കമോ വേണം.' : 'രണ്ട് പാസ്‌വേഡുകളും ഒരുപോലെയല്ല.');
+      }
+      try {
+        const h = await hash(a);
+        await AUTH_DOC.set({ editHash: h, updated: Date.now() });
+        editHash = h;
+        role = 'editor';
+        renderUI('പുതിയ എഡിറ്റ് പാസ്‌വേഡ് സേവ് ചെയ്തു! എല്ലാവർക്കും ഇനി ഇത് ഉപയോഗിക്കാം.');
+      } catch (e) {
+        renderUI('Firebase-ൽ സേവ് ചെയ്യാനായില്ല.');
+      }
+      return;
+    }
+
+    // ലോഗിൻ പരിശോധന
+    if (a === DEFAULT_EDITOR_PW) {
+      role = 'editor';
+      return renderUI();
+    }
+    const h = await hash(a);
+    if (editHash && h === editHash) {
+      role = 'admin';
+      return renderUI();
+    }
+    renderUI('പാസ്‌വേഡ് തെറ്റാണ്.');
+  };
+
+  g('lkChange').onclick = () => {
+    if (role === 'editor') {
+      role = 'set';
+      renderUI();
+    }
+  };
+
+  // തുടക്കത്തിൽ എല്ലാവർക്കും ലോക്ക് ആയിരിക്കും
+  renderUI();
 })();
 </script>
+
 </body>
 </html>
