@@ -318,6 +318,11 @@ DOC.onSnapshot((doc) => {
   }
 });
 
+const _origSave = save;
+window.save = function(k, v) {
+  try { _origSave(k, v); } catch(e) {}
+  if (typeof fbSave === 'function') fbSave();
+};
 
 </script>
 <script>
