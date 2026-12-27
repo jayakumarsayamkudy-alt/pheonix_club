@@ -272,29 +272,35 @@ $('cmBtn').onclick=()=>{const f=$('cf');f.hidden=!f.hidden;f.dt.value=today();at
 meets();notices();events();members();accounts();go('home');
  const DOC = db.collection('club').doc('phoenix');
 
-// മാറ്റങ്ങൾ വരുത്തുമ്പോൾ ഓട്ടോമാറ്റിക്കായി Firebase-ൽ സേവ് ആകാൻ
-const save = () => {
+const fbSave = () => {
   try {
-    DOC.set({ data: JSON.stringify(S), updated: Date.now() });
+    const payload = {
+      M: typeof M !== 'undefined' ? M : [],
+      T: typeof T !== 'undefined' ? T : [],
+      updated: Date.now()
+    };
+    DOC.set({ data: JSON.stringify(payload) });
   } catch (e) {
     console.error("Save error:", e);
   }
 };
 
-// പേജ് തുറക്കുമ്പോൾ Firebase-ൽ നിന്ന് ഏറ്റവും പുതിയ ഡാറ്റ ലോഡ് ചെയ്യാൻ
 DOC.onSnapshot((doc) => {
   if (doc.exists && doc.data().data) {
     try {
       const liveData = JSON.parse(doc.data().data);
-      Object.assign(S, liveData);
-      if (typeof render === 'function') render();
+      if (liveData.M && typeof M !== 'undefined') M = liveData.M;
+      if (liveData.T && typeof T !== 'undefined') T = liveData.T;
+      if (typeof members === 'function') members();
+      if (typeof accounts === 'function') accounts();
     } catch (e) {
       console.error("Load error:", e);
     }
   } else {
-    save();
+    fbSave();
   }
 });
+
 
 </script>
 <script>
