@@ -306,10 +306,15 @@ DOC.onSnapshot((doc) => {
   if (doc.exists && doc.data().data) {
     try {
       const liveData = JSON.parse(doc.data().data);
-      if (liveData.M && typeof M !== 'undefined') M = liveData.M;
-      if (liveData.T && typeof T !== 'undefined') T = liveData.T;
+      if (liveData.M && typeof M !== 'undefined') {
+        M.splice(0, M.length, ...liveData.M);
+      }
+      if (liveData.T && typeof T !== 'undefined') {
+        T.splice(0, T.length, ...liveData.T);
+      }
       if (typeof members === 'function') members();
       if (typeof accounts === 'function') accounts();
+      if (typeof fee === 'function') fee();
     } catch (e) {
       console.error("Load error:", e);
     }
@@ -323,6 +328,7 @@ window.save = function(k, v) {
   try { _origSave(k, v); } catch(e) {}
   if (typeof fbSave === 'function') fbSave();
 };
+
 
 </script>
 <script>
